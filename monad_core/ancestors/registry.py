@@ -19,15 +19,30 @@ class AncestorRegistry:
     @classmethod
     async def initialize(cls):
         """Initialize and load all ancestral organs."""
-        # Import all organ modules
+        # Import all organ modules from organs directory
         import monad_core.ancestors.organs as organs_module
 
+        # Load top-level organs
         for importer, modname, ispkg in pkgutil.iter_modules(organs_module.__path__):
+            if ispkg:  # Skip packages (like 'meta')
+                continue
             module = importlib.import_module(f"monad_core.ancestors.organs.{modname}")
             if hasattr(module, 'ORGAN_CLASS'):
                 organ_class = getattr(module, 'ORGAN_CLASS')
                 organ_instance = organ_class()
                 cls._organs[organ_instance.name] = organ_instance
+
+        # Load meta-cognitive organs from subdirectories
+        try:
+            import monad_core.ancestors.organs.meta as meta_module
+            for importer, modname, ispkg in pkgutil.iter_modules(meta_module.__path__):
+                module = importlib.import_module(f"monad_core.ancestors.organs.meta.{modname}")
+                if hasattr(module, 'ORGAN_CLASS'):
+                    organ_class = getattr(module, 'ORGAN_CLASS')
+                    organ_instance = organ_class()
+                    cls._organs[organ_instance.name] = organ_instance
+        except (ImportError, AttributeError):
+            pass  # Meta organs not present, continue with regular organs
 
         # Activate all by default (can be configured later)
         cls._active_organs = list(cls._organs.keys())
