@@ -1,0 +1,9 @@
+# Dockerfile for Ollama (if needed for local LLM)
+FROM ollama/ollama:latest
+
+# Pre-load models (optional)
+# RUN ollama pull llama2
+
+EXPOSE 11434
+
+CMD ["ollama", "serve"]

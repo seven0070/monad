@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  monad:
+    build:
+      context: .
+      dockerfile: Dockerfile.monad
+    ports:
+      - "8000:8000"
+    environment:
+      - MONAD_API_KEY=${MONAD_API_KEY}
+      - DATABASE_URL=sqlite+aiosqlite:///app/monad_memory.db
+    volumes:
+      - monad_data:/app/data
+    depends_on:
+      - ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  ollama:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - monad
+    restart: unless-stopped
+
+volumes:
+  monad_data:
+  ollama_data:
+
+networks:
+  default:
+    driver: bridge
